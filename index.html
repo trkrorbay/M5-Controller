@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171a">
+<meta name="mobile-web-app-capable" content="yes">
+<title>M5 Controller</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1013;--panel:#1f2328;--line:#2d3238;--ink:#eef0f2;--mute:#9aa1a9;--acc:#ff4b3e;--sup:#2bb3a3;--off:#3a3f46}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid #1a1d21;background:linear-gradient(#3b4048,#2d3138);box-shadow:0 2px 0 #08090b,inset 0 1px 0 rgba(255,255,255,.08);border-radius:10px;min-height:44px;padding:0 16px;touch-action:manipulation}
+button:active{transform:translateY(1px);box-shadow:0 1px 0 #08090b,inset 0 1px 0 rgba(255,255,255,.05)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+select,input[type=text]{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;font-size:16px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.note{font-size:14px;color:var(--mute);margin:0}
+.card{background:linear-gradient(#262b31,#1d2126);border:1px solid #2b3037;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 3px 8px rgba(0,0,0,.55)}
+.card h2{font-size:24px}
+.pw{min-height:36px;padding:0 14px;border-radius:18px;font-weight:600;font-size:14px}
+.pw[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+section.wrap{padding-bottom:16px}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;min-height:44px;position:relative;padding-right:32px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"";position:absolute;right:6px;top:50%;width:10px;height:10px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+details.fold[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
+header{border-bottom:1px solid #08090b;background:linear-gradient(#2b3037,#21252b);box-shadow:0 2px 6px rgba(0,0,0,.6)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-block:14px}
+header h1{font-size:28px;flex:1 1 220px;text-transform:uppercase;letter-spacing:.02em}
+header h1 small{display:block;font:500 14px Barlow,sans-serif;color:var(--mute)}
+#dot,#btdot{width:12px;height:12px;border-radius:50%;background:var(--off);flex:none}
+#dot.on,#btdot.on{background:var(--sup);box-shadow:0 0 10px var(--sup)}#btdot.busy{background:#e0b341}
+#status,#btstatus{color:var(--mute);font-size:14px}
+#connect{display:flex;align-items:center;gap:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#c9ced4}
+#dot{background:#6a1d19}
+#warn{display:none;background:#3a1714;border-bottom:1px solid var(--acc)}
+#warn .wrap{padding-block:12px;font-size:15px}
+.lcd{display:grid;grid-template-columns:56px minmax(0,1fr) 56px auto;gap:10px;align-items:stretch;padding-top:20px}
+.lcd>button{font-size:22px;padding:0}
+.scr{background:#040705;border:1px solid #1d2a22;box-shadow:inset 0 2px 8px rgba(0,0,0,.8);border-radius:14px;display:flex;align-items:center;gap:16px;padding:10px 16px;min-height:84px;cursor:grab;touch-action:pan-y}
+.scr .num{font:400 clamp(40px,9vw,60px)/1 "Share Tech Mono",ui-monospace,monospace;color:#7dffa5;text-shadow:0 0 10px rgba(80,255,140,.55)}
+.scr .nm{font:400 clamp(22px,5vw,34px)/1.1 "Share Tech Mono",ui-monospace,monospace;color:#7dffa5;text-shadow:0 0 10px rgba(80,255,140,.55);overflow-wrap:anywhere}
+.scr small{display:block;font:400 14px "Share Tech Mono",ui-monospace,monospace;color:#4fae72;letter-spacing:.22em;text-shadow:none}
+.fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.slot{display:flex;flex-direction:column;gap:8px}
+.fxb{min-height:150px;border-radius:18px;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;gap:6px;padding:16px 10px;text-align:center}
+.fxb b{font:700 clamp(22px,5.5vw,38px) "Barlow Condensed",sans-serif;line-height:1.1;overflow-wrap:anywhere}
+.fxb i{font-style:normal;font-size:14px;color:var(--mute)}
+.fxb span{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);font-weight:600}
+.fxb span::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:var(--off)}
+.fxb[aria-pressed=true]{background:linear-gradient(#4a2523,#3a1c1b);border-color:var(--acc)}
+body:not(.live) .fxb b{color:#646b75}
+.slot{flex:1}.slot .fxb{flex:1}
+.fxb[aria-pressed=true] span{color:var(--ink)}
+.fxb[aria-pressed=true] span::before{background:var(--acc);box-shadow:0 0 12px var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tapb{min-height:64px;flex:1 1 220px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;border-radius:12px;background:#0f1113}
+.tapb b{font:700 26px "Barlow Condensed",sans-serif}
+.tapb output{font-size:15px;color:var(--mute)}
+.tapb.hit{animation:hit .18s ease-out}
+@keyframes hit{from{background:#1d3a37;border-color:var(--sup)}to{background:#0f1113}}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+label.chk input{width:18px;height:18px}
+input[type=range]{flex:1 1 220px;accent-color:var(--acc)}
+.map table{width:100%;border-collapse:collapse;font-size:15px}
+.map td,.map th{padding:8px 10px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.map td:first-child{white-space:nowrap;width:6em}.map td:last-child{color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+ol{margin:0;padding-left:20px;font-size:15px}li{margin-bottom:6px}
+#nav{display:none}
+@media(max-width:760px){
+  header{position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px)}
+  header .wrap{flex-wrap:nowrap;gap:10px;padding-block:8px}
+  header h1{font-size:22px;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header h1 small,#status{display:none!important}
+  #connect{min-height:40px;padding:0 14px;white-space:nowrap}
+  body.tabs{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  body.tabs .off{display:none!important}
+  #nav{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:linear-gradient(#262a30,#1d2024);border-top:1px solid #08090b;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+  #nav button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;border:0;border-radius:12px;background:transparent;color:var(--mute);font:600 12px Barlow,sans-serif;padding:6px 0}
+  #nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #nav button[aria-selected=true]{color:var(--ink);background:linear-gradient(#2e333a,#24282e);border-bottom:3px solid var(--acc)}#nav button[aria-selected=true] svg{stroke:var(--acc)}
+  .lcd{grid-template-columns:48px minmax(0,1fr) 48px}.lcd #perf{grid-column:1/-1}
+}
+#fxsec{padding-top:16px}
+/* performance mode: everything fits one screen, no scrolling */
+body.perf header,body.perf #nav,body.perf .tools,body.perf [data-pane]:not([data-pane~=play]){display:none!important}
+body.perf{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body.perf .wrap{max-width:none;width:100%;margin:0}
+body.perf .lcd{flex:none;grid-template-columns:44px minmax(0,1fr) 44px 72px;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left))}
+body.perf .lcd #perf{grid-column:auto;background:linear-gradient(#ff6a5c,#d92e22);border-color:#a91f16;color:#fff;font-weight:700;letter-spacing:.06em;font-size:14px}
+body.perf .lcd>button{min-height:0;font-size:16px}
+body.perf .scr{min-height:48px;padding:2px 12px;gap:12px}
+body.perf .scr .num{font-size:clamp(24px,8vh,40px)}
+body.perf .scr .nm{font-size:clamp(16px,5vh,26px)}
+body.perf .scr small{font-size:11px}
+body.perf #fxsec{flex:1;min-height:0;padding:0 max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+body.perf #fx{height:100%;background:#08090b;border:1px solid #23272d;border-radius:14px;padding:8px;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+body.perf .slot{min-height:0}
+body.perf .slot select,body.perf .fxb i,body.perf .fxb span::before{display:none}
+body.perf .fxb{min-height:0;height:100%;padding:4px;gap:2px;border-radius:12px}
+body.perf .fxb b{font-size:clamp(24px,10vh,48px)}
+body.perf .fxb span{font-size:13px}
+/* info cards and log */
+.infos{display:flex;flex-direction:column;gap:16px}
+details.fold.card{padding:0;gap:0}
+details.fold>summary{min-height:64px;padding:0 48px 0 18px;gap:12px}
+details.fold>summary h2{font-size:26px}
+details.fold>summary::after{right:20px;border-color:#8a919b}
+.fbody{display:flex;flex-direction:column;gap:12px;padding:0 18px 16px}
+.ver{font:400 15px "Share Tech Mono",ui-monospace,monospace;color:#7dffa5;background:#06100a;border:1px solid #1b3a28;border-radius:8px;padding:3px 10px}
+#log{height:200px;overflow:auto;background:#06080a;border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mute);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#log .in{color:var(--sup)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>M5 Controller<small>Line 6 M5 over MIDI or a Bluetooth MIDI adapter</small></h1>
+  <span id="status">Not connected</span>
+  <button id="connect"><span id="dot"></span>Connect MIDI</button>
+</div></header>
+<div id="warn"><div class="wrap" id="warnText"></div></div>
+
+<section class="wrap lcd" data-pane="play">
+  <button id="pv" aria-label="Previous preset">&#9664;</button>
+  <div class="scr" id="scr"><div class="num" id="lnum">-</div><div class="nm" id="lnm"><small>PRESET</small>NOT CONNECTED</div></div>
+  <button id="nx" aria-label="Next preset">&#9654;</button>
+  <button id="perf">PERF</button>
+</section>
+
+<section class="wrap" id="fxsec" data-pane="play"><div class="fx" id="fx"></div></section>
+
+<section class="wrap tools" data-pane="play"><div class="card">
+  <div class="row">
+    <button id="tap" class="tapb" aria-label="Tap tempo"><b>TAP</b><output>CC 64</output></button>
+    <button id="tuner" class="pw" aria-pressed="false">Tuner</button>
+    <button id="fxon" class="pw" aria-pressed="true">FX</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="live" checked> Live sync (follow Program Change, Tuner and FX sent by the M5)</label>
+  <p class="note" id="mode">Connect MIDI or a Bluetooth adapter first. Pick what each pad does in the list under it.</p>
+</div></section>
+
+<section class="wrap" data-pane="pedal"><div class="card">
+  <h2>Bluetooth MIDI adapter</h2>
+  <p class="note">The M5 has no Bluetooth of its own. Plug a BLE MIDI adapter (for example WIDI) into its MIDI in and out, then connect to it here.</p>
+  <div class="row"><span id="btdot"></span><span id="btstatus">Not connected</span></div>
+  <div class="row">
+    <label class="chk"><input type="checkbox" id="btall"> Show all devices</label>
+    <button id="btconnect" class="pw">Connect adapter</button>
+  </div>
+</div></section>
+<section class="wrap" data-pane="pedal"><div class="card">
+  <h2>MIDI ports</h2>
+  <p class="note">For a USB or system-paired MIDI port. Bluetooth takes priority when it is connected.</p>
+  <div class="row"><label class="chk">Out <select id="pout"><option value="auto">Auto</option></select></label>
+  <label class="chk">In <select id="pin"><option value="auto">Auto</option></select></label>
+  <label class="chk">Channel <select id="chan"></select></label></div>
+</div></section>
+<section class="wrap" data-pane="pedal"><div class="card">
+  <h2>Expression</h2>
+  <div class="row"><input type="range" id="exp" min="0" max="127" value="0" aria-label="Expression CC 1"><output id="expv">0</output></div>
+</div></section>
+
+<section class="wrap infos" data-pane="info">
+  <details class="fold card"><summary><h2>What’s new</h2><span class="ver">v1.3</span></summary>
+    <div class="fbody"><p class="note"><b>1.3</b> Presets tab removed. Performance mode now fits a phone screen without scrolling. Info cards resized to match the X-One look.</p><p class="note"><b>1.2</b> Look matched to the X-One Controller: green LCD, raised buttons, collapsible Info cards and a log. Performance mode shows the four pads as a 2×2 grid in landscape. Bluetooth MIDI adapter connection added in 1.1.</p></div></details>
+  <details class="fold card map"><summary><h2>MIDI map</h2></summary>
+    <div class="fbody"><div style="overflow-x:auto"><table>
+      <tr><td><b>PC</b></td><td>Preset change, 0–23 for presets 01–24</td></tr>
+      <tr><td><b>CC 64</b></td><td>Tap tempo, 64–127</td></tr>
+      <tr><td><b>CC 11</b></td><td>FX on 64–127, bypass 0–63</td></tr>
+      <tr><td><b>CC 1</b></td><td>Expression pedal, 0–127</td></tr>
+      <tr><td><b>CC 69</b></td><td>Tuner enter 64–127, exit 0–63</td></tr>
+    </table></div>
+    <p class="note">Source: voes.be MIDI-CC, Line 6 M5 page.</p></div></details>
+  <details class="fold card"><summary><h2>Setup</h2></summary>
+    <div class="fbody"><ol>
+      <li>Connect the M5’s MIDI in and out to a BLE MIDI adapter, or to a USB MIDI interface.</li>
+      <li>Set the same MIDI channel on the M5 and in the Pedal tab.</li>
+      <li>Use Chrome or Edge. On iPhone, use a browser with Web MIDI and Web Bluetooth support, such as Bluefy.</li>
+      <li>Press <b>Connect adapter</b> for Bluetooth or <b>Connect MIDI</b> for a USB port.</li>
+    </ol>
+    <p class="note">Web MIDI and Web Bluetooth only work from an https address, such as GitHub Pages.</p></div></details>
+  <details class="fold card"><summary><h2>Log</h2></summary>
+    <div class="fbody"><div class="row"><button id="copy" class="pw">Copy</button><button id="clr" class="pw">Clear</button></div><pre id="log"></pre></div></details>
+</section>
+
+<nav id="nav" role="tablist" aria-label="Sections">
+  <button role="tab" data-tab="play"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="9" r="2.5"/><path d="M9 16h6"/></svg>Play</button>
+  <button role="tab" data-tab="pedal"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r=".8"/><circle cx="12" cy="7.5" r=".8"/><circle cx="16" cy="10" r=".8"/><path d="M9 16h6"/></svg>Pedal</button>
+  <button role="tab" data-tab="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Info</button>
+</nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const store={get(k){try{return localStorage.getItem('m5.'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('m5.'+k,v)}catch(e){}}};
+const pad2=n=>String(n+1).padStart(2,'0');
+const hex=a=>[...a].map(b=>b.toString(16).padStart(2,'0')).join(' ');
+function log(t,cls){const l=$('#log'),d=document.createElement('div');if(cls)d.className=cls;d.textContent=new Date().toTimeString().slice(0,8)+'  '+t;l.appendChild(d);while(l.childNodes.length>200)l.removeChild(l.firstChild);l.scrollTop=l.scrollHeight}
+const jget=(k,d)=>{try{return JSON.parse(store.get(k))||d}catch(e){return d}};
+let slots=jget('slots',['pc:0','pc:1','pc:2','pc:3']);
+const S={cur:-1,tuner:false,fx:true,access:null,out:null,inp:null};
+const BT={dev:null,ch:null,tries:0};
+const chan=()=>+$('#chan').value;
+const say=t=>{$('#mode').textContent=t};
+const connected=()=>!!(BT.ch||S.out);
+
+/* ---------- send ---------- */
+function send(m){
+  log('OUT '+hex(m));
+  if(BT.ch){const t=Date.now()&0x1FFF,p=new Uint8Array([0x80|(t>>7),0x80|(t&0x7F),...m]);
+    try{Promise.resolve(BT.ch.writeValueWithoutResponse?BT.ch.writeValueWithoutResponse(p):BT.ch.writeValue(p)).catch(()=>{})}catch(e){}return}
+  if(S.out)try{S.out.send(m)}catch(e){}}
+const cc=(c,v)=>send([0xB0|(chan()-1),c,v]);
+function guard(){if(connected())return true;say('Not connected. Connect MIDI or the Bluetooth adapter first.');return false}
+function pc(n){if(!guard())return;n=((n%24)+24)%24;S.cur=n;send([0xC0|(chan()-1),n]);render()}
+const step=d=>pc(S.cur<0?(d>0?0:23):S.cur+d);
+function tapT(){if(!guard())return;cc(64,127);const b=$('#tap');b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')}
+function toggleFx(){if(!guard())return;S.fx=!S.fx;cc(11,S.fx?127:0);render()}
+function toggleTuner(){if(!guard())return;S.tuner=!S.tuner;cc(69,S.tuner?127:0);render()}
+function act(a){
+  if(a.startsWith('pc:'))pc(+a.slice(3));
+  else if(a==='tuner')toggleTuner();else if(a==='tap')tapT();else if(a==='fx')toggleFx();
+  else if(a==='next')step(1);else if(a==='prev')step(-1)}
+function info(a){
+  if(a.startsWith('pc:')){const n=+a.slice(3);return{b:pad2(n),s:'Preset',on:S.cur===n}}
+  return{tuner:{b:'TUNER',s:S.tuner?'On':'Off',on:S.tuner},fx:{b:'FX',s:S.fx?'On':'Bypassed',on:S.fx},
+    tap:{b:'TAP',s:'Tap tempo',on:false},next:{b:'UP',s:'Preset up',on:false},prev:{b:'DOWN',s:'Preset down',on:false}}[a]||{b:'?',s:'',on:false}}
+
+/* ---------- UI ---------- */
+function opts(sel){
+  const c=[['tuner','Tuner'],['tap','Tap tempo'],['fx','FX on/off'],['next','Preset up'],['prev','Preset down']];
+  return '<optgroup label="Controls">'+c.map(o=>`<option value="${o[0]}"${sel===o[0]?' selected':''}>${o[1]}</option>`).join('')+'</optgroup><optgroup label="Presets">'+
+    Array.from({length:24},(_,i)=>`<option value="pc:${i}"${sel==='pc:'+i?' selected':''}>Preset ${pad2(i)}</option>`).join('')+'</optgroup>'}
+function buildFx(){
+  $('#fx').innerHTML=slots.map((a,i)=>`<div class="slot"><button class="fxb" data-i="${i}" aria-pressed="false"><i>${'ABCD'[i]}</i><b></b><span></span></button><select data-i="${i}" aria-label="Pad ${'ABCD'[i]} action">${opts(a)}</select></div>`).join('');
+  render()}
+function render(){
+  document.querySelectorAll('#fx .fxb').forEach((b,i)=>{const x=info(slots[i]);b.querySelector('b').textContent=x.b;b.querySelector('span').textContent=x.s;b.setAttribute('aria-pressed',x.on)});
+  $('#lnum').textContent=S.cur<0?'-':pad2(S.cur);
+  $('#lnm').innerHTML='<small>PRESET</small>'+(S.cur<0?(connected()?'TAP A PAD':'NOT CONNECTED'):'ACTIVE');
+  $('#tuner').setAttribute('aria-pressed',S.tuner);$('#fxon').setAttribute('aria-pressed',S.fx)}
+function stat(){const on=connected();$('#dot').className=on?'on':'';document.body.classList.toggle('live',on);render();
+  $('#connect').classList.toggle('on',!!S.access);
+  $('#status').textContent=BT.ch?'Bluetooth: '+(BT.dev&&BT.dev.name||'adapter'):S.out?S.out.name:(S.access?'Pick a MIDI out':'Not connected');
+  if(on)say('Connected. Tap a pad to send it.')}
+function warn(t){$('#warn').style.display='block';$('#warnText').textContent=t}
+
+/* ---------- Web MIDI ---------- */
+const AUTO=/m5|line ?6|widi|bluetooth|ble|bt/i;
+function pick(){
+  const a=S.access;if(!a)return;
+  const find=(map,v)=>{const ps=[...map.values()];return v!=='auto'?ps.find(p=>p.id===v):(ps.find(p=>AUTO.test(p.name))||(ps.length===1?ps[0]:null))};
+  S.out=find(a.outputs,$('#pout').value)||null;
+  if(S.inp)S.inp.onmidimessage=null;
+  S.inp=find(a.inputs,$('#pin').value)||null;
+  if(S.inp)S.inp.onmidimessage=e=>handle([...e.data]);
+  stat()}
+function fillPorts(){
+  const a=S.access;if(!a)return;
+  for(const [sel,map,key] of [['#pout',a.outputs,'out'],['#pin',a.inputs,'in']]){
+    const ps=[...map.values()],want=store.get(key)||'auto';
+    $(sel).innerHTML='<option value="auto">Auto</option>'+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+    $(sel).value=ps.some(p=>p.id===want)?want:'auto'}
+  pick()}
+async function connect(){
+  if(!navigator.requestMIDIAccess){warn('This browser has no Web MIDI. Use Chrome or Edge, or a Bluetooth adapter with Connect adapter.');return}
+  try{S.access=await navigator.requestMIDIAccess({sysex:false});S.access.onstatechange=fillPorts;fillPorts()}
+  catch(e){warn('MIDI access was refused: '+e.message)}}
+function handle(m){
+  if(!$('#live').checked||m[0]>=0xF0||(m[0]&15)+1!==chan())return;
+  log('IN  '+hex(m),'in');
+  const t=m[0]&0xF0,v=m[2]??0;
+  if(t===0xC0&&m[1]<24)S.cur=m[1];
+  else if(t===0xB0&&m[1]===69)S.tuner=v>=64;
+  else if(t===0xB0&&m[1]===11)S.fx=v>=64;
+  else return;
+  render()}
+
+/* ---------- Bluetooth MIDI ---------- */
+const BSVC='03b80e5a-ede8-4b33-a751-6ce34ec4c700',BCHR='7772e5db-3868-4112-a1a9-f2669d106bf3';
+function parseBle(d){
+  const out=[];if(d.length<3||!(d[0]&0x80))return out;let i=1,status=0;
+  while(i<d.length){let b=d[i];
+    if(b&0x80){if(i+1<d.length&&(d[i+1]&0x80)){status=d[i+1];i+=2}else i++}
+    else if(!status){i++;continue}
+    if(status>=0xF8){out.push([status]);status=0;continue}
+    if(status===0xF0){while(i<d.length&&d[i]!==0xF7&&!(d[i]&0x80&&d[i+1]===0xF7))i++;i+=2;status=0;continue}
+    const n=(status&0xF0)===0xC0||(status&0xF0)===0xD0?1:2;
+    if(i+n>d.length||(d[i]&0x80))continue;
+    out.push(n===1?[status,d[i]]:[status,d[i],d[i+1]]);i+=n}
+  return out}
+function btStatus(t,c){$('#btstatus').textContent=t;$('#btdot').className=c||''}
+function onBle(e){for(const m of parseBle(new Uint8Array(e.target.value.buffer)))handle(m)}
+async function btConnect(){
+  if(BT.dev&&BT.dev.gatt.connected){BT.manual=true;BT.dev.gatt.disconnect();return}
+  if(!navigator.bluetooth){btStatus(window.isSecureContext?'This browser has no Web Bluetooth':'Needs an https address','');return}
+  try{
+    if(!BT.dev){BT.dev=await navigator.bluetooth.requestDevice($('#btall').checked?{acceptAllDevices:true,optionalServices:[BSVC]}:{filters:[{services:[BSVC]}],optionalServices:[BSVC]});
+      BT.dev.addEventListener('gattserverdisconnected',btLost)}
+    BT.manual=false;await btOpen();
+  }catch(e){if(e.name!=='NotFoundError')btStatus('Failed: '+e.message,'');else btStatus('Not connected','');if(!BT.ch)BT.dev=null}}
+async function btOpen(){
+  btStatus('Connecting to '+(BT.dev.name||'adapter')+'…','busy');
+  const srv=await BT.dev.gatt.connect(),svc=await srv.getPrimaryService(BSVC);
+  BT.ch=await svc.getCharacteristic(BCHR);BT.ch.addEventListener('characteristicvaluechanged',onBle);await BT.ch.startNotifications();
+  BT.tries=0;btStatus('Connected: '+(BT.dev.name||'MIDI adapter'),'on');$('#btconnect').textContent='Disconnect adapter';stat()}
+async function btLost(){BT.ch=null;$('#btconnect').textContent='Connect adapter';stat();
+  if(BT.manual){btStatus('Not connected','');BT.dev=null;return}
+  while(BT.dev&&!BT.manual&&BT.tries<6){BT.tries++;btStatus(`Reconnecting (${BT.tries}/6)…`,'busy');await sleep(1000*BT.tries);try{await btOpen();return}catch(e){}}
+  btStatus('Lost the adapter. Press Connect adapter.','');BT.dev=null}
+
+/* ---------- wiring ---------- */
+$('#chan').innerHTML=Array.from({length:16},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+$('#chan').value=store.get('chan')||'1';
+$('#chan').onchange=()=>store.set('chan',$('#chan').value);
+$('#pout').onchange=()=>{store.set('out',$('#pout').value);pick()};
+$('#pin').onchange=()=>{store.set('in',$('#pin').value);pick()};
+$('#clr').onclick=()=>{$('#log').textContent=''};
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#log').innerText);$('#copy').textContent='Copied'}catch(e){$('#copy').textContent='Blocked'}setTimeout(()=>$('#copy').textContent='Copy',1500)};
+$('#connect').onclick=connect;$('#btconnect').onclick=btConnect;
+$('#pv').onclick=()=>step(-1);$('#nx').onclick=()=>step(1);
+{let x0=null;const s=$('#scr');s.addEventListener('pointerdown',e=>{x0=e.clientX});s.addEventListener('pointerup',e=>{if(x0!=null&&Math.abs(e.clientX-x0)>40)step(e.clientX<x0?1:-1);x0=null})}
+$('#fx').addEventListener('click',e=>{const b=e.target.closest('.fxb');if(b)act(slots[+b.dataset.i])});
+$('#fx').addEventListener('change',e=>{const s=e.target.closest('select');if(s){slots[+s.dataset.i]=s.value;store.set('slots',JSON.stringify(slots));render()}});
+$('#tap').addEventListener('pointerdown',e=>{e.preventDefault();tapT()});
+$('#tap').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();tapT()}});
+$('#tuner').onclick=toggleTuner;$('#fxon').onclick=toggleFx;
+$('#exp').oninput=e=>{$('#expv').textContent=e.target.value;if(connected())cc(1,+e.target.value)};
+
+/* tabs (small screens) */
+{const mq=matchMedia('(max-width:760px)'),tabs=[...document.querySelectorAll('#nav button')];
+ let cur=store.get('tab')||'play';if(!tabs.some(b=>b.dataset.tab===cur))cur='play';
+ const apply=()=>{document.body.classList.toggle('tabs',mq.matches);
+   for(const el of document.querySelectorAll('[data-pane]'))el.classList.toggle('off',!el.dataset.pane.split(' ').includes(cur));
+   for(const b of tabs)b.setAttribute('aria-selected',b.dataset.tab===cur)};
+ for(const b of tabs)b.addEventListener('click',()=>{cur=b.dataset.tab;store.set('tab',cur);apply();scrollTo({top:0})});
+ mq.addEventListener('change',apply);apply()}
+/* performance mode */
+{let wl=null;const lock=async()=>{try{if(document.body.classList.contains('perf')&&navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}};
+ async function setPerf(on){document.body.classList.toggle('perf',on);$('#perf').textContent=on?'EXIT':'PERF';
+  if(on){lock();try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}}
+  else{if(wl){wl.release();wl=null}try{screen.orientation.unlock()}catch(e){}if(document.fullscreenElement)try{await document.exitFullscreen()}catch(e){}}}
+ $('#perf').onclick=()=>setPerf(!document.body.classList.contains('perf'));
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('perf'))setPerf(false)});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)lock()})}
+if(!navigator.requestMIDIAccess&&!navigator.bluetooth)warn('This browser has neither Web MIDI nor Web Bluetooth. Use Chrome or Edge, or Bluefy on iPhone.');
+buildFx();
+}
+</script>
+</body>
+</html>
